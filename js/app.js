@@ -55,7 +55,6 @@ const state = {
   selectedTags: new Set(),
   extrasOpen: false,
   note: '',
-  fontXL: localStorage.getItem('bp_tracker_font_xl') === '1',
   justSavedRecord: null,
   pendingDeleteRecord: null,
   // 圖表與歷史篩選狀態
@@ -106,7 +105,6 @@ async function init() {
 
   renderDrinkChips();
   renderTagChips();
-  applyFontScale();
   bindEvents();
   updateAutoTimeDisplay();
   renderFormFields();
@@ -173,7 +171,6 @@ function bindEvents() {
   });
 
   // 頂部操作
-  $('btn-font-toggle').addEventListener('click', toggleFontScale);
   $('btn-refresh').addEventListener('click', () => syncFromCloud(false));
   $('btn-report').addEventListener('click', openReportModal);
   $('btn-settings').addEventListener('click', openSettingsModal);
@@ -431,20 +428,6 @@ function handleKeyPress(key) {
   } else {
     renderFormFields();
   }
-}
-
-function applyFontScale() {
-  document.documentElement.classList.toggle('font-xl', state.fontXL);
-  const btn = $('btn-font-toggle');
-  btn.classList.toggle('is-active', state.fontXL);
-  btn.querySelector('span:last-child').textContent = state.fontXL ? '標準大字' : '特大字';
-}
-
-function toggleFontScale() {
-  state.fontXL = !state.fontXL;
-  localStorage.setItem('bp_tracker_font_xl', state.fontXL ? '1' : '0');
-  applyFontScale();
-  showToast(state.fontXL ? '🔍 已切換成「特大字體」' : '已切換成「大字體」');
 }
 
 function updateExtrasBadge() {
