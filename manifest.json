@@ -1,0 +1,30 @@
+{
+  "name": "血壓小管家 — 長輩血壓與飲酒追蹤",
+  "short_name": "血壓小管家",
+  "description": "專為長輩與家人設計的血壓紀錄工具，純點擊輸入、即時成人血壓警示、飲酒與血壓關聯圖表分析，同步 Google 試算表。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6F2",
+  "theme_color": "#0F766E",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

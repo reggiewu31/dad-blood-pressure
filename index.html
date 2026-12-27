@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>血壓小管家</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 簡潔大字頂部列 -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="./icons/icon.svg" alt="" class="brand-logo" width="42" height="42" />
+      <div class="brand-text">
+        <h1>血壓小管家</h1>
+        <span id="sync-status" class="sync-badge sync-local">單機試用中</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-font-toggle" class="icon-btn icon-btn-font" title="切換特大字體">
+        <span aria-hidden="true">🔍</span>
+        <span>特大字</span>
+      </button>
+      <button type="button" id="btn-report" class="icon-btn" title="給醫生看">
+        <span aria-hidden="true">🩺</span>
+        <span class="btn-label-desktop">給醫生看</span>
+      </button>
+      <button type="button" id="btn-refresh" class="icon-btn" title="更新資料" aria-label="更新資料">
+        <span aria-hidden="true">🔄</span>
+        <span class="btn-label-desktop">更新</span>
+      </button>
+      <button type="button" id="btn-settings" class="icon-btn icon-btn-subtle" title="家人設定" aria-label="家人設定">
+        <span aria-hidden="true">⚙️</span>
+        <span class="btn-label-desktop">設定</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主內容：平板橫向左右並排，手機底部大按鍵切換 -->
+  <main class="app-shell">
+    <!-- 左側 / 分頁一：✍️ 記血壓 -->
+    <section id="panel-record" class="pane pane-record is-active" aria-label="記血壓">
+      <!-- 編輯既有紀錄橫幅 -->
+      <div id="edit-banner" class="edit-banner hidden">
+        <div class="edit-banner-info">
+          <strong>✏️ 正在修改這筆紀錄</strong>
+          <span id="edit-banner-time"></span>
+        </div>
+        <button type="button" id="btn-cancel-edit" class="btn-cancel-edit">不改了</button>
+      </div>
+
+      <!-- 剛存完的確認與血壓警示大卡片（後悔藥） -->
+      <div id="just-saved-card" class="card saved-card hidden" role="status" aria-live="polite">
+        <div class="saved-card-header">
+          <span class="saved-badge" id="saved-status-badge">正常</span>
+          <span class="saved-time" id="saved-card-time"></span>
+        </div>
+        <div class="saved-numbers" id="saved-card-numbers"></div>
+        <p class="saved-advice" id="saved-card-advice"></p>
+        <p class="saved-hr-note hidden" id="saved-card-hr-note"></p>
+        <div class="saved-meta" id="saved-card-meta"></div>
+        <div class="saved-actions">
+          <button type="button" id="btn-saved-edit" class="btn btn-outline-primary">✏️ 寫錯了，要修改</button>
+          <button type="button" id="btn-saved-delete" class="btn btn-outline-danger">🗑️ 刪掉這筆</button>
+        </div>
+        <button type="button" id="btn-saved-new" class="btn btn-primary btn-block">➕ 好的，記下一筆</button>
+      </div>
+
+      <!-- 輸入主卡片 -->
+      <div id="entry-card" class="card entry-card">
+        <!-- 自動日期時間（不需手動填） -->
+        <div class="time-strip">
+          <div class="time-display">
+            <span class="time-icon" aria-hidden="true">🕒</span>
+            <span id="auto-time-label">今天 --:--</span>
+          </div>
+          <button type="button" id="btn-toggle-time" class="btn-link">換時間</button>
+        </div>
+
+        <div id="manual-time-panel" class="manual-time-panel hidden">
+          <div class="manual-time-row">
+            <label class="field-mini">
+              <span>日期</span>
+              <input type="date" id="input-date" />
+            </label>
+            <label class="field-mini">
+              <span>時間</span>
+              <input type="time" id="input-time" />
+            </label>
+          </div>
+          <button type="button" id="btn-reset-now" class="btn-link">改回現在時間</button>
+        </div>
+
+        <!-- 第 1 步引導提示：明確告訴長輩現在要點哪一個數字 -->
+        <div class="step-guide" id="step-guide">
+          <span class="step-num">1</span>
+          <span id="step-guide-text">請點下面數字，輸入<strong>高壓（收縮壓）</strong></span>
+        </div>
+
+        <!-- 三大數值方框 -->
+        <div class="bp-inputs" role="group" aria-label="血壓與心跳數值">
+          <button type="button" class="bp-box is-focused" data-field="sys" id="box-sys">
+            <span class="bp-box-active-tag">正在輸入</span>
+            <span class="bp-box-label">高壓 <small>收縮壓</small></span>
+            <span class="bp-box-val" id="val-sys">---</span>
+          </button>
+          <button type="button" class="bp-box" data-field="dia" id="box-dia">
+            <span class="bp-box-active-tag">正在輸入</span>
+            <span class="bp-box-label">低壓 <small>舒張壓</small></span>
+            <span class="bp-box-val" id="val-dia">---</span>
+          </button>
+          <button type="button" class="bp-box" data-field="hr" id="box-hr">
+            <span class="bp-box-active-tag">正在輸入</span>
+            <span class="bp-box-label">心跳 <small>脈搏</small></span>
+            <span class="bp-box-val" id="val-hr">---</span>
+          </button>
+        </div>
+
+        <!-- 即時成人血壓分級預覽 -->
+        <div id="live-bp-preview" class="live-preview hidden"></div>
+
+        <!-- 自訂超大數字鍵盤 -->
+        <div class="keypad" role="group" aria-label="數字按鍵">
+          <button type="button" class="key" data-key="1">1</button>
+          <button type="button" class="key" data-key="2">2</button>
+          <button type="button" class="key" data-key="3">3</button>
+          <button type="button" class="key" data-key="4">4</button>
+          <button type="button" class="key" data-key="5">5</button>
+          <button type="button" class="key" data-key="6">6</button>
+          <button type="button" class="key" data-key="7">7</button>
+          <button type="button" class="key" data-key="8">8</button>
+          <button type="button" class="key" data-key="9">9</button>
+          <button type="button" class="key key-fn" data-key="clear">清空</button>
+          <button type="button" class="key" data-key="0">0</button>
+          <button type="button" class="key key-fn" data-key="backspace" aria-label="刪一格">⌫ 退一格</button>
+        </div>
+
+        <div class="keypad-nav">
+          <button type="button" id="btn-prev-field" class="btn-step">← 上一格</button>
+          <button type="button" id="btn-next-field" class="btn-step btn-step-next">下一格 →</button>
+        </div>
+
+        <!-- 第 2 步：有沒有喝酒？ -->
+        <div class="section-block">
+          <div class="step-guide step-guide-drink">
+            <span class="step-num">2</span>
+            <span>有沒有喝酒？<strong>點一下選擇</strong></span>
+          </div>
+          <div id="drink-chips" class="chip-grid"></div>
+          <div id="custom-cc-panel" class="custom-cc-panel hidden">
+            <div class="cc-stepper">
+              <button type="button" id="btn-cc-minus" class="btn-cc">少 50cc</button>
+              <div class="cc-readout"><span id="cc-value">500</span> <small>cc</small></div>
+              <button type="button" id="btn-cc-plus" class="btn-cc">多 50cc</button>
+            </div>
+            <div class="cc-presets">
+              <button type="button" class="chip-mini" data-cc="330">330cc</button>
+              <button type="button" class="chip-mini" data-cc="500">500cc</button>
+              <button type="button" class="chip-mini" data-cc="600">600cc</button>
+              <button type="button" class="chip-mini" data-cc="800">800cc</button>
+              <button type="button" class="chip-mini" data-cc="1000">1000cc</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 選填備註區（預設收合，不干擾長輩直接按儲存；點開即見狀況快捷鍵＋語音輸入） -->
+        <div class="section-block">
+          <button type="button" id="btn-toggle-extras" class="btn-other-note">
+            <span>📝 身體不舒服／要多寫備註嗎？</span>
+            <span class="extras-badge" id="extras-badge">可不填 ▼</span>
+          </button>
+          <div id="extras-panel" class="extras-panel hidden">
+            <div class="extras-sub">點一下加入狀況（可多選）：</div>
+            <div id="tag-chips" class="chip-grid chip-grid-tags"></div>
+            <div class="note-box">
+              <textarea id="input-note" rows="2" placeholder="想多記什麼都可以寫在這裡，或點下面用說的…"></textarea>
+              <div class="note-tools">
+                <button type="button" id="btn-voice" class="btn-voice">🎤 按這裡用說的輸入</button>
+                <span id="voice-status" class="voice-status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 表單防呆提醒 -->
+        <div id="form-error" class="form-error hidden" role="alert"></div>
+
+        <!-- 超大儲存按鈕 -->
+        <button type="button" id="btn-save" class="btn btn-primary btn-save">
+          ✅ 寫好了，存起來！
+        </button>
+      </div>
+    </section>
+
+    <!-- 右側 / 分頁二：📊 看血壓圖表與紀錄 -->
+    <section id="panel-dashboard" class="pane pane-dashboard" aria-label="看血壓圖表與紀錄">
+      <!-- 未連線提示橫幅 -->
+      <div id="demo-banner" class="demo-banner hidden">
+        <div>
+          <strong>📱 目前是單機試用模式</strong>
+          <p>家人點右上角「⚙️ 設定」連上 Google 試算表後，就能自動載入過去全部紀錄並同步雲端。</p>
+        </div>
+        <div class="demo-banner-actions">
+          <button type="button" id="btn-banner-connect" class="btn btn-primary btn-sm">⚙️ 連接試算表</button>
+          <button type="button" id="btn-banner-sample" class="btn btn-outline-primary btn-sm">載入範例資料看圖表</button>
+        </div>
+      </div>
+
+      <!-- 時間範圍選擇 -->
+      <div class="range-bar" id="range-selector" role="tablist" aria-label="要看幾天">
+        <button type="button" class="range-btn" data-range="7">這 7 天</button>
+        <button type="button" class="range-btn is-active" data-range="30">這 30 天</button>
+        <button type="button" class="range-btn" data-range="90">這 3 個月</button>
+        <button type="button" class="range-btn" data-range="all">全部</button>
+      </div>
+
+      <!-- Widget 1：喝酒後，血壓怎麼變？ -->
+      <div class="card widget-card" id="alcohol-widget">
+        <div class="card-head">
+          <h2>🍺 喝酒後，血壓怎麼變？</h2>
+          <span class="card-sub" id="alcohol-range-count">0 筆紀錄</span>
+        </div>
+        <div class="compare-grid" id="alcohol-compare-grid"></div>
+        <div class="insight-box" id="alcohol-insight"></div>
+        <div id="volume-chart-wrap" class="volume-wrap hidden">
+          <div class="breakdown-head">
+            <span class="sub-heading" id="breakdown-title">📆 一週喝越多天，血壓越高嗎？</span>
+            <div class="chart-controls">
+              <button type="button" class="mini-toggle is-active" data-breakdown="freq">看一週幾天</button>
+              <button type="button" class="mini-toggle" data-breakdown="vol">看喝多少酒</button>
+            </div>
+          </div>
+          <div id="volume-chart"></div>
+        </div>
+      </div>
+
+      <!-- Widget 2：血壓變化趨勢圖 -->
+      <div class="card widget-card" id="trend-widget">
+        <div class="card-head">
+          <h2>📈 血壓變化圖 <small class="head-tip">（左右滑看更多）</small></h2>
+          <div class="chart-controls">
+            <button type="button" id="btn-chart-alcohol-only" class="mini-toggle">只看喝酒前後</button>
+            <button type="button" id="btn-chart-show-hr" class="mini-toggle">看心跳</button>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot dot-sys"></i>高壓</span>
+          <span><i class="dot dot-dia"></i>低壓</span>
+          <span><span class="legend-badge legend-badge-beer">🍺</span>有喝酒</span>
+          <span><span class="legend-badge legend-badge-rebound">⚡</span>隔天容易反彈變高</span>
+          <span><i class="dash dash-warn"></i>130/80 偏高</span>
+          <span><i class="dash dash-high"></i>140/90 太高</span>
+        </div>
+        <div id="trend-chart" class="trend-chart-container"></div>
+        <div id="chart-tooltip" class="chart-tooltip">👆 點圖上的圓點，可以看那一次的詳細數字喔！</div>
+      </div>
+
+      <!-- Widget 3：血壓紀錄明細 -->
+      <div class="card widget-card" id="history-widget">
+        <div class="card-head">
+          <h2>📋 最近的血壓紀錄</h2>
+          <span class="card-sub">寫錯點「修改」就行</span>
+        </div>
+        <div class="filter-bar" id="history-filter-bar">
+          <button type="button" class="filter-chip is-active" data-filter="all">全部</button>
+          <button type="button" class="filter-chip" data-filter="drank">🍺 有喝酒</button>
+          <button type="button" class="filter-chip" data-filter="rebound">⚡ 喝完隔天反彈</button>
+          <button type="button" class="filter-chip" data-filter="high">🔴 血壓偏高</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <button type="button" id="btn-load-more" class="btn btn-subtle btn-block hidden">看更早的紀錄</button>
+      </div>
+
+      <footer class="disclaimer">
+        ※ 成人血壓標準（2022 台灣高血壓指引居家標準）：正常 &lt;120/80、稍高 120–129/&lt;80、偏高 ≥130/80、太高 ≥140/90、緊急 ≥180/120。<br />
+        ※ 飲酒影響統計依據醫學實證：Cochrane 系統性回顧（Tasnim et al., 2020，0–12 小時血管擴張短暫降壓伴心率加快、13–24 小時延遲反彈升壓）與 AHA <em>Hypertension</em>（Di Federico et al., 2023，每週飲酒頻率累積效應）。本紀錄僅供日常參考，如有不適請諮詢醫師。
+      </footer>
+    </section>
+  </main>
+
+  <!-- 手機版固定超大底部雙分頁切換列 -->
+  <nav class="bottom-nav" aria-label="主功能切換">
+    <button type="button" class="nav-tab is-active" data-tab="record" id="tab-record">
+      <span class="nav-icon" aria-hidden="true">✍️</span>
+      <span class="nav-text">記血壓</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="dashboard" id="tab-dashboard">
+      <span class="nav-icon" aria-hidden="true">📊</span>
+      <span class="nav-text">看血壓圖表</span>
+    </button>
+  </nav>
+
+  <!-- 緊急高血壓彈窗 (>=180/120) -->
+  <div id="emergency-modal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="emergency-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-emergency">
+      <div class="emergency-icon" aria-hidden="true">🚨</div>
+      <h2 id="emergency-title">血壓非常高！請先坐下休息</h2>
+      <div id="emergency-reading" class="emergency-reading"></div>
+      <p class="emergency-text">
+        這個數字已經非常高（高壓 ≥ 180 或低壓 ≥ 120）：<br />
+        1. 請先<strong>坐著休息 5 分鐘</strong>再重新量一次。<br />
+        2. 如果有<strong>胸口悶痛、頭很痛、喘不過氣、看東西模糊或手腳無力</strong>，請<strong>立刻告訴家人並去醫院</strong>！<br />
+        3. 如果是不小心按錯數字，點下面按鈕就可以馬上改。
+      </p>
+      <div class="modal-actions-stack">
+        <button type="button" id="btn-emergency-edit" class="btn btn-outline-primary">✏️ 我按錯了，回去修改</button>
+        <button type="button" id="btn-emergency-ok" class="btn btn-danger">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 刪除確認彈窗 -->
+  <div id="delete-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <h2 id="delete-title">確定要刪掉這筆紀錄嗎？</h2>
+      <p id="delete-summary" class="delete-summary"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-delete-cancel" class="btn btn-subtle">不要刪，留著</button>
+        <button type="button" id="btn-delete-confirm" class="btn btn-danger">🗑️ 確定刪掉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🩺 回診摘要報告彈窗（給醫師看） -->
+  <div id="report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-backdrop" data-close-modal="report-modal"></div>
+    <div class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2 id="report-title">🩺 回診血壓摘要（給醫師看）</h2>
+        <button type="button" class="btn-close" data-close-modal="report-modal" aria-label="關閉">✕</button>
+      </div>
+      <div class="report-period-bar" id="report-period-bar">
+        <button type="button" class="filter-chip is-active" data-days="30">近 30 天</button>
+        <button type="button" class="filter-chip" data-days="90">近 90 天</button>
+        <button type="button" class="filter-chip" data-days="all">全部紀錄</button>
+      </div>
+      <div id="report-content" class="report-content"></div>
+      <div class="modal-actions no-print">
+        <button type="button" id="btn-copy-report" class="btn btn-outline-primary">📋 複製傳 LINE</button>
+        <button type="button" id="btn-print-report" class="btn btn-primary">🖨️ 列印 / 存檔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ 家人設定彈窗 -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-backdrop" data-close-modal="settings-modal"></div>
+    <div class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2 id="settings-title">⚙️ 家人設定與試算表連線</h2>
+        <button type="button" class="btn-close" data-close-modal="settings-modal" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>1. Google Apps Script 連線</h3>
+        <label class="form-field">
+          <span>Web App 網址（部署後取得的 https://script.google.com/.../exec）</span>
+          <input type="url" id="setting-api-url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <div class="settings-btn-row">
+          <button type="button" id="btn-test-connect" class="btn btn-primary">🔌 儲存並測試同步</button>
+          <button type="button" id="btn-disconnect" class="btn btn-subtle">切換回單機模式</button>
+        </div>
+        <div id="connect-result" class="connect-result hidden"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>2. 幫爸爸手機／平板一鍵設定</h3>
+        <p class="settings-hint">設定好上面的網址後，按下方按鈕複製專屬連結用 LINE 傳給爸爸。在爸爸裝置點開連結就會自動連好試算表，免登入、免密碼直接用！</p>
+        <button type="button" id="btn-copy-setup-link" class="btn btn-outline-primary btn-block">📲 複製爸爸裝置一鍵設定連結</button>
+        <div id="setup-link-msg" class="connect-result hidden"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>3. 心跳提醒門檻與快捷備註</h3>
+        <p class="settings-hint">若長輩平常心跳偏低（例如 50～56），把下限設低一點就不會一直跳提醒。</p>
+        <div class="hr-threshold-row">
+          <label class="form-field">
+            <span>心跳偏低提醒 (&lt;)</span>
+            <input type="number" id="setting-hr-low" min="30" max="70" value="45" />
+          </label>
+          <label class="form-field">
+            <span>心跳偏高提醒 (&gt;)</span>
+            <input type="number" id="setting-hr-high" min="85" max="150" value="110" />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>身體狀況快捷按鈕（用頓號或逗號分隔）</span>
+          <input type="text" id="setting-custom-tags" placeholder="身體不適、頭暈、沒睡好、忘記吃藥、剛運動完、量第二次" />
+        </label>
+        <button type="button" id="btn-save-prefs" class="btn btn-outline-primary">💾 儲存設定</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>4. 工具與備份</h3>
+        <div class="settings-btn-row">
+          <button type="button" id="btn-load-sample" class="btn btn-subtle">🧪 載入範例資料</button>
+          <button type="button" id="btn-export-csv" class="btn btn-subtle">📥 匯出 CSV</button>
+          <button type="button" id="btn-clear-local" class="btn btn-outline-danger">🧹 清除單機資料</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大字提示 Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
